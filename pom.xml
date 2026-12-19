@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Shared settings for the NFT services, and a way to build every project at once. The trace and
-     topology agents have their own complete poms and can be built or copied on their own. -->
+<!-- Shared settings for the NFT services, and a way to build every project at once. The trace,
+     topology and pen test agents have their own complete poms and can be built or copied on their own. -->
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
@@ -11,6 +11,7 @@
   <modules>
     <module>trace-agent</module>
     <module>topology-agent</module>
+    <module>pentest-agent</module>
     <module>nft-common</module>
     <module>nft-runner</module>
     <module>nft-analysis-agent</module>

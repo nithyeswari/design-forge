@@ -1,4 +1,4 @@
-# Register this file to let any team create its own trace or topology agent from Backstage.
+# Register this file to let any team create its own trace, topology or pen test agent from Backstage.
 # The catalog must allow the Template kind: see README.md.
 apiVersion: backstage.io/v1alpha1
 kind: Location
@@ -9,3 +9,4 @@ spec:
   targets:
     - ./trace-agent/template/template.yaml
     - ./topology-agent/template/template.yaml
+    - ./pentest-agent/template/template.yaml

@@ -17,6 +17,7 @@ spec:
   targets:
     - ./trace-agent/catalog-info.yaml
     - ./topology-agent/catalog-info.yaml
+    - ./pentest-agent/catalog-info.yaml
     - ./nft-runner/catalog-info.yaml
     - ./nft-analysis-agent/catalog-info.yaml
     - ./nft-compare-agent/catalog-info.yaml

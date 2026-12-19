@@ -1,12 +1,13 @@
 # design-forge
 
-AI agents for root cause, failure testing and load testing. Each folder is one project with its own
+AI agents for root cause, failure testing, load testing and security testing. Each folder is one project with its own
 image, API definition and Backstage entry.
 
 | Project | What it does | Works with |
 |---|---|---|
 | [`trace-agent`](trace-agent) | Finds the root cause of a failed request from its Dynatrace trace ID | Any system |
 | [`topology-agent`](topology-agent) | Shows the real state of a system and injects faults in it | Any system |
+| [`pentest-agent`](pentest-agent) | Tests the web services you allow for security weaknesses, with harmless requests only | Any system |
 | [`nft-runner`](nft-runner) | Runs the k6 load tests, opens bookings and keeps evidence of each run. It makes no AI calls | dt-payments |
 | [`nft-analysis-agent`](nft-analysis-agent) | Finds the bottleneck and root cause of a load-test run and explains the release decision | dt-payments |
 | [`nft-compare-agent`](nft-compare-agent) | Explains the difference between two load-test runs | dt-payments |
@@ -38,6 +39,7 @@ they run together. Every agent also needs an Anthropic API key; `nft-runner` doe
 |---|---|---|
 | `trace-agent` | Traces and logs in Dynatrace | GitHub source |
 | `topology-agent` | Kubernetes, Chaos Mesh | GitHub source |
+| `pentest-agent` | A list of addresses you are authorized to test | The target's OpenAPI definition; a test account |
 | `nft-runner` | Postgres, `topology-agent` | Dynatrace for logs; GitHub to save evidence |
 | `nft-analysis-agent` | Postgres, `nft-runner` | Dynatrace, for slow operations and error logs |
 | `nft-compare-agent` | Postgres, `nft-runner` | Dynatrace, for slow operations and error logs |
@@ -52,6 +54,7 @@ Good starting sets:
 
 - **Root cause only:** `trace-agent`
 - **Failure testing only:** `topology-agent`
+- **Security checks only:** `pentest-agent`
 - **Load tests with a verdict:** `topology-agent`, `nft-runner`, `nft-analysis-agent`
 - **Everything, in a chat:** all of them
 
@@ -64,7 +67,7 @@ You need Docker, or Java 21 and Maven.
 
 ```sh
 mvn package                                            # everything, with tests
-docker build -t trace-agent trace-agent                # the trace and topology agents build on their own
+docker build -t trace-agent trace-agent                # trace, topology and pen test agents build on their own
 docker build -f nft-runner/Dockerfile -t nft-runner .  # NFT services build from the root
 ```
 
@@ -91,8 +94,8 @@ Merge `backstage/app-config.agents.yaml` into your Backstage configuration. It r
 templates, sets up the two proxy endpoints, and creates the agents' token.
 
 - The owner is `payments-team`. Create that group in your catalog, or replace the name.
-- The templates create a trace or topology agent for another system. They need the
-  `@backstage/plugin-scaffolder-backend-module-github` module, and the two images in a registry those teams can reach.
+- The templates create a trace, topology or pen test agent for another system. They need the
+  `@backstage/plugin-scaffolder-backend-module-github` module, and the three images in a registry those teams can reach.
 
 ## Deploy the NFT services
 
