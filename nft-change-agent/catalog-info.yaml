@@ -1,0 +1,39 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: nft-change-agent
+  title: NFT change agent
+  description: Works out how tests and stubs must change for a new version, and opens a pull request
+  annotations:
+    github.com/project-slug: nithyeswari/design-forge
+    backstage.io/source-location: url:https://github.com/nithyeswari/design-forge/tree/main/nft-change-agent/
+    backstage.io/kubernetes-label-selector: app=nft-change-agent
+    backstage.io/kubernetes-namespace: dt-payments
+  tags:
+    - ai-agent
+    - load-testing
+spec:
+  type: ai-agent
+  lifecycle: experimental
+  owner: payments-team
+  system: dt-payments
+  providesApis:
+    - nft-change-agent-api
+  dependsOn:
+    - component:default/nft-runner
+    - component:default/topology-agent
+    - resource:default/payments-db
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: nft-change-agent-api
+  title: NFT change agent API
+  description: The HTTP API of the NFT change agent
+spec:
+  type: openapi
+  lifecycle: experimental
+  owner: payments-team
+  system: dt-payments
+  definition:
+    $text: ./openapi.yaml

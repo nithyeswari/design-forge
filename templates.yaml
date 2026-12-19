@@ -1,0 +1,11 @@
+# Register this file to let any team create its own trace or topology agent from Backstage.
+# The catalog must allow the Template kind: see README.md.
+apiVersion: backstage.io/v1alpha1
+kind: Location
+metadata:
+  name: agent-templates
+  description: Templates that set up a reusable agent for any system
+spec:
+  targets:
+    - ./trace-agent/template/template.yaml
+    - ./topology-agent/template/template.yaml

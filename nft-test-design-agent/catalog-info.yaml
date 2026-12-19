@@ -1,0 +1,38 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: nft-test-design-agent
+  title: NFT test design agent
+  description: Designs load-test plans and workload models from real traffic
+  annotations:
+    github.com/project-slug: nithyeswari/design-forge
+    backstage.io/source-location: url:https://github.com/nithyeswari/design-forge/tree/main/nft-test-design-agent/
+    backstage.io/kubernetes-label-selector: app=nft-test-design-agent
+    backstage.io/kubernetes-namespace: dt-payments
+  tags:
+    - ai-agent
+    - load-testing
+spec:
+  type: ai-agent
+  lifecycle: experimental
+  owner: payments-team
+  system: dt-payments
+  providesApis:
+    - nft-test-design-agent-api
+  dependsOn:
+    - component:default/nft-runner
+    - resource:default/payments-db
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: nft-test-design-agent-api
+  title: NFT test design agent API
+  description: The HTTP API of the NFT test design agent
+spec:
+  type: openapi
+  lifecycle: experimental
+  owner: payments-team
+  system: dt-payments
+  definition:
+    $text: ./openapi.yaml

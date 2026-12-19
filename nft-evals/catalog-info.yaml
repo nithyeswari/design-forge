@@ -1,0 +1,37 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: nft-evals
+  title: NFT evals
+  description: Checks the guardrails and grades the Change and Test Design agents on fixed scenarios
+  annotations:
+    github.com/project-slug: nithyeswari/design-forge
+    backstage.io/source-location: url:https://github.com/nithyeswari/design-forge/tree/main/nft-evals/
+    backstage.io/kubernetes-label-selector: app=nft-evals
+    backstage.io/kubernetes-namespace: dt-payments
+  tags:
+    - load-testing
+spec:
+  type: service
+  lifecycle: experimental
+  owner: payments-team
+  system: dt-payments
+  providesApis:
+    - nft-evals-api
+  dependsOn:
+    - component:default/topology-agent
+    - resource:default/payments-db
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: nft-evals-api
+  title: NFT evals API
+  description: The HTTP API of the NFT evals
+spec:
+  type: openapi
+  lifecycle: experimental
+  owner: payments-team
+  system: dt-payments
+  definition:
+    $text: ./openapi.yaml

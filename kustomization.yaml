@@ -1,0 +1,67 @@
+# Deploys every NFT service: kubectl apply -k .
+# Change the namespace, the settings and the image registry here.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: dt-payments
+# Pick and choose: delete the lines of the agents you do not want. README.md says what each one needs.
+resources:
+  - nft-runner/k8s/agent.yaml
+  - nft-analysis-agent/k8s/agent.yaml
+  - nft-compare-agent/k8s/agent.yaml
+  - nft-test-design-agent/k8s/agent.yaml
+  - nft-environment-agent/k8s/agent.yaml
+  - nft-stub-agent/k8s/agent.yaml
+  - nft-change-agent/k8s/agent.yaml
+  - nft-evals/k8s/agent.yaml
+  - nft-orchestrator/k8s/agent.yaml
+  - nft-gateway/k8s/gateway.yaml
+configMapGenerator:
+  - name: nft-settings
+    literals:
+      - CLAUDE_MODEL=claude-opus-5-5
+      - TARGET_URL=http://payment-service:8080
+      - TOPOLOGY_URL=http://topology-agent:8080
+      - K6_IMAGE=grafana/k6:1.0.0
+      - NFT_TARGET_P95_MS=800
+      - NFT_TARGET_ERROR_RATE=0.01
+      # The system under test: its repository (owner/name) and deployed commit.
+      - GITHUB_REPO=OWNER/REPO
+      - GITHUB_BASE=main
+      # Read Dynatrace and GitHub through Backstage when they have no credentials of their own.
+      - BACKSTAGE_URL=http://backstage.backstage.svc.cluster.local:7007
+      - SOURCE_COMMIT=COMMIT
+  - name: nft-gateway
+    files: [nft-gateway/Caddyfile]
+  # The runner's Jobs mount this by name, so the name must stay fixed.
+  - name: nft-k6-scripts
+    files: [nft-runner/k6/payments.js]
+    options:
+      disableNameSuffixHash: true
+images:
+  - name: nft-runner
+    newName: REGISTRY/nft-runner
+    newTag: "1.0.0"
+  - name: nft-analysis-agent
+    newName: REGISTRY/nft-analysis-agent
+    newTag: "1.0.0"
+  - name: nft-compare-agent
+    newName: REGISTRY/nft-compare-agent
+    newTag: "1.0.0"
+  - name: nft-test-design-agent
+    newName: REGISTRY/nft-test-design-agent
+    newTag: "1.0.0"
+  - name: nft-environment-agent
+    newName: REGISTRY/nft-environment-agent
+    newTag: "1.0.0"
+  - name: nft-stub-agent
+    newName: REGISTRY/nft-stub-agent
+    newTag: "1.0.0"
+  - name: nft-change-agent
+    newName: REGISTRY/nft-change-agent
+    newTag: "1.0.0"
+  - name: nft-evals
+    newName: REGISTRY/nft-evals
+    newTag: "1.0.0"
+  - name: nft-orchestrator
+    newName: REGISTRY/nft-orchestrator
+    newTag: "1.0.0"

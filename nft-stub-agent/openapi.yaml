@@ -1,0 +1,196 @@
+# The API definition Backstage shows. Keep it in step with this project's routes.
+openapi: 3.0.3
+info:
+  title: NFT stub agent
+  version: 1.0.0
+  description: Drafts WireMock stub rules from a component's code, for a person to approve. Reached only inside
+    the cluster.
+servers:
+  - url: http://nft-stub-agent:8080
+    description: Inside the cluster
+paths:
+  /nft/stubs/{component}:
+    parameters:
+      - name: component
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      summary: Live rules and recent drafts for process, system or bank
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /nft/stubs/{component}/drafts:
+    parameters:
+      - name: component
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      summary: Ask for a draft. Calls the model (paid)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note:
+                  type: string
+                  description: Anything the agent should know
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Not possible in the current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /nft/stubs/{component}/reset:
+    parameters:
+      - name: component
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      summary: Go back to the repo's rules
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Not possible in the current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /nft/stubs/drafts/{draftId}:
+    parameters:
+      - name: draftId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      summary: One draft
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /nft/stubs/drafts/{draftId}/approve:
+    parameters:
+      - name: draftId
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      summary: Approve a draft
+      parameters:
+        - name: stub
+          in: query
+          schema:
+            type: string
+            description: Also switch the component to its stub
+            enum:
+              - fast
+              - realistic
+              - slow
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Not possible in the current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /nft/stubs/drafts/{draftId}/discard:
+    parameters:
+      - name: draftId
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      summary: Discard a draft
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Not possible in the current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error

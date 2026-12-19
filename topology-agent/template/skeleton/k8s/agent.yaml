@@ -1,0 +1,167 @@
+# It can act only on the workloads listed here, and only in this namespace.
+{%- set deployments = [] %}
+{%- set statefulsets = [] %}
+{%- for c in values.components %}{% if not c.protected %}{% if c.kind == "StatefulSet" %}{% set _ = statefulsets.push(c.name) %}{% else %}{% set _ = deployments.push(c.name) %}{% endif %}{% endif %}{% endfor %}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ${{ values.name }}
+  namespace: ${{ values.namespace }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: ${{ values.name }}
+  namespace: ${{ values.namespace }}
+rules:
+{%- if deployments.length %}
+  # patch is for CPU and memory limits.
+  - apiGroups: [apps]
+    resources: [deployments]
+    resourceNames: ${{ deployments | dump }}
+    verbs: [get, patch]
+  - apiGroups: [apps]
+    resources: [deployments/scale]
+    resourceNames: ${{ deployments | dump }}
+    verbs: [get, patch]
+{%- endif %}
+{%- if statefulsets.length %}
+  - apiGroups: [apps]
+    resources: [statefulsets]
+    resourceNames: ${{ statefulsets | dump }}
+    verbs: [get]
+  - apiGroups: [apps]
+    resources: [statefulsets/scale]
+    resourceNames: ${{ statefulsets | dump }}
+    verbs: [get, patch]
+{%- endif %}
+{%- if deployments.length or statefulsets.length %}
+  - apiGroups: [""]
+    resources: [services]
+    resourceNames: ${{ deployments.concat(statefulsets) | dump }}
+    verbs: [get]
+{%- endif %}
+  - apiGroups: [chaos-mesh.org]
+    resources: [networkchaos, stresschaos]
+    verbs: [get, list, create, delete]
+  - apiGroups: [chaos-mesh.org]
+    resources: [podchaos, httpchaos, iochaos, timechaos]
+    verbs: [get, list]
+  - apiGroups: [""]
+    resources: [pods, pods/log, events]
+    verbs: [get, list]
+  - apiGroups: [metrics.k8s.io]
+    resources: [pods]
+    verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: ${{ values.name }}
+  namespace: ${{ values.namespace }}
+subjects:
+  - kind: ServiceAccount
+    name: ${{ values.name }}
+    namespace: ${{ values.namespace }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: ${{ values.name }}
+---
+# The system the agent works on. failure-target marks what it may change.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ${{ values.name }}-catalog
+  namespace: ${{ values.namespace }}
+data:
+  catalog.yaml: |
+{%- for c in values.components %}
+    ---
+    apiVersion: backstage.io/v1alpha1
+    kind: Component
+    metadata:
+      name: ${{ c.name }}
+      annotations:
+        dt-payments/workload: ${{ "statefulset" if c.kind == "StatefulSet" else "deployment" }}/${{ c.name }}
+        dt-payments/replicas: "${{ c.replicas or 1 }}"
+{%- if not c.protected %}
+        dt-payments/failure-target: ${{ c.name }}
+{%- endif %}
+    spec:
+      type: service
+      dependsOn: ${{ (c.dependsOn or []) | dump }}
+{%- endfor %}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ${{ values.name }}
+  namespace: ${{ values.namespace }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: ${{ values.name }} }
+  template:
+    metadata:
+      labels: { app: ${{ values.name }} }
+    spec:
+      serviceAccountName: ${{ values.name }}
+      containers:
+        - name: agent
+          image: ${{ values.image | dump }}
+          ports: [{ containerPort: 8080 }]
+          env:
+            # To read the graph from the Backstage catalog, replace this with BACKSTAGE_SYSTEM: see README.md.
+            - { name: CATALOG_FILE, value: /config/catalog.yaml }
+            - { name: BACKSTAGE_URL, value: ${{ values.backstageUrl | dump }} }
+            - name: SYSTEM_DESCRIPTION
+              value: ${{ values.systemDescription | dump }}
+{%- if values.githubRepo %}
+            - { name: GITHUB_REPO, value: ${{ values.githubRepo | dump }} }
+            - { name: SOURCE_COMMIT, value: ${{ values.sourceRef | dump }} }
+{%- endif %}
+          # ANTHROPIC_API_KEY and the other keys in README.md.
+          envFrom:
+            - secretRef: { name: ${{ values.name }}-secrets }
+          volumeMounts:
+            - { name: catalog, mountPath: /config, readOnly: true }
+          readinessProbe:
+            httpGet: { path: /health, port: 8080 }
+            periodSeconds: 5
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          resources:
+            requests: { cpu: 100m, memory: 384Mi }
+            limits: { memory: 768Mi }
+      volumes:
+        - name: catalog
+          configMap: { name: ${{ values.name }}-catalog }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ${{ values.name }}
+  namespace: ${{ values.namespace }}
+spec:
+  selector: { app: ${{ values.name }} }
+  ports: [{ port: 8080 }]
+---
+# The agent has no sign-in, so only pods with this label may call it. Your cluster's network plugin
+# must enforce NetworkPolicy for this to work.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ${{ values.name }}
+  namespace: ${{ values.namespace }}
+spec:
+  podSelector:
+    matchLabels: { app: ${{ values.name }} }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { ${{ values.name }}-client: "true" }
+      ports: [{ port: 8080 }]

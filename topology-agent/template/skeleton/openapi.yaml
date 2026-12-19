@@ -1,0 +1,433 @@
+# The API definition Backstage shows. Keep it in step with the routes in the agent's Main.java.
+openapi: 3.0.3
+info:
+  title: Topology agent
+  version: 1.0.0
+  description: 'Shows the real state of a system and injects faults in it. It changes live workloads. The agent
+    has no sign-in of its own: keep it inside the cluster.'
+servers:
+  - url: http://topology-agent:8080
+    description: Inside the cluster
+paths:
+  /instruct:
+    post:
+      summary: Give a plain-language instruction. Calls the model (paid), and can change workloads
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                instruction:
+                  type: string
+              required:
+                - instruction
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  answer:
+                    type: string
+                    description: The answer, in Markdown
+                  usage:
+                    type: object
+                    properties:
+                      model:
+                        type: string
+                      modelCalls:
+                        type: integer
+                      inputTokens:
+                        type: integer
+                      outputTokens:
+                        type: integer
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: Dynatrace, Kubernetes or the model failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /topology:
+    get:
+      summary: Every component with its real state
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: Dynatrace, Kubernetes or the model failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /topology/{component}:
+    parameters:
+      - name: component
+        in: path
+        required: true
+        schema:
+          type: string
+    put:
+      summary: Apply a fault or a stub
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                mode:
+                  type: string
+                  enum:
+                    - up
+                    - error
+                    - timeout
+                    - slow
+                    - stub
+                stubProfile:
+                  type: string
+                  enum:
+                    - fast
+                    - realistic
+                    - slow
+              required:
+                - mode
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: Dynatrace, Kubernetes or the model failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      summary: Restore a component
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: Dynatrace, Kubernetes or the model failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /topology/{component}/resources:
+    parameters:
+      - name: component
+        in: path
+        required: true
+        schema:
+          type: string
+    put:
+      summary: Change CPU and memory limits; normal puts the deployed ones back
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                cpu:
+                  type: string
+                memory:
+                  type: string
+              required:
+                - cpu
+                - memory
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: Dynatrace, Kubernetes or the model failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /topology/{component}/stress:
+    parameters:
+      - name: component
+        in: path
+        required: true
+        schema:
+          type: string
+    put:
+      summary: Burn CPU or fill memory for some minutes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                cpuLoad:
+                  type: integer
+                  description: Percent
+                  minimum: 0
+                  maximum: 100
+                memoryMb:
+                  type: integer
+                  description: MB
+                  minimum: 0
+                  maximum: 1024
+                minutes:
+                  type: integer
+                  description: Minutes
+                  minimum: 1
+                  maximum: 60
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: Dynatrace, Kubernetes or the model failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /topology/{component}/stub:
+    parameters:
+      - name: component
+        in: path
+        required: true
+        schema:
+          type: string
+    delete:
+      summary: Stop the stub
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: Dynatrace, Kubernetes or the model failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /topology/{component}/stub/responses:
+    parameters:
+      - name: component
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      summary: The responses a stub can give
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: Dynatrace, Kubernetes or the model failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      summary: Choose a running stub's responses
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                responses:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      endpoint:
+                        type: string
+                        description: Such as POST /orders
+                      rule:
+                        type: string
+                      status:
+                        type: integer
+                        minimum: 100
+                        maximum: 599
+                      body:
+                        type: string
+                    required:
+                      - endpoint
+              required:
+                - responses
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: Dynatrace, Kubernetes or the model failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /topology/chaos/{kind}/{name}:
+    parameters:
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: name
+        in: path
+        required: true
+        schema:
+          type: string
+    delete:
+      summary: Remove a NetworkChaos or StressChaos experiment
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: Dynatrace, Kubernetes or the model failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /topology/code/{component}:
+    parameters:
+      - name: component
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      summary: A component's files and endpoints
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+  /pods:
+    get:
+      summary: Pods and events, read-only
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        '502':
+          description: Dynatrace, Kubernetes or the model failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /health:
+    get:
+      summary: Health check
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+components:
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error

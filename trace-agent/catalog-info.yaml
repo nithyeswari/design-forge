@@ -1,0 +1,38 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: trace-agent
+  title: Trace agent
+  description: Finds the root cause of a failed request from its Dynatrace trace ID
+  annotations:
+    github.com/project-slug: nithyeswari/design-forge
+    backstage.io/source-location: url:https://github.com/nithyeswari/design-forge/tree/main/trace-agent/
+    backstage.io/kubernetes-label-selector: app=trace-agent
+    backstage.io/kubernetes-namespace: dt-payments
+  tags:
+    - ai-agent
+    - dynatrace
+    - reusable
+spec:
+  type: ai-agent
+  lifecycle: experimental
+  owner: payments-team
+  system: dt-payments
+  providesApis:
+    - trace-agent-api
+  dependsOn:
+    - resource:default/payments-db
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: trace-agent-api
+  title: Trace agent API
+  description: The HTTP API of the Trace agent
+spec:
+  type: openapi
+  lifecycle: experimental
+  owner: payments-team
+  system: dt-payments
+  definition:
+    $text: ./template/skeleton/openapi.yaml

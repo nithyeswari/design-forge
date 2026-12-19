@@ -1,0 +1,94 @@
+# Backstage catalog definition. The Topology page draws its graph from this file.
+# dt-payments/failure-target links a node to a component the agent can act on. Its workload is the
+# Deployment with the same name, unless dt-payments/workload says otherwise, and dt-payments/stub
+# names its stub. To use the agent with another system, mount a file like this and set CATALOG_FILE.
+# dt-payments/source and dt-payments/build-profile are the code map: the files that make up
+# each component (all four services are one Quarkus module, split by build profile) and the
+# profile it is built with. The agents read those files from the deployed source snapshot.
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: payment-service
+  title: payment-service
+  description: Web pages and public API
+  annotations:
+    dt-payments/build-profile: experience
+    dt-payments/source: >-
+      payment-service/src/main/java/com/example/payments/PaymentController.java, payment-service/src/main/java/com/example/payments/PaymentService.java, payment-service/src/main/java/com/example/payments/ProcessClient.java, payment-service/src/main/java/com/example/payments/ProcessApi.java, payment-service/src/main/java/com/example/payments/PaymentRequest.java, payment-service/src/main/java/com/example/payments/Payment.java, payment-service/src/main/java/com/example/payments/LayerFailureHandler.java, payment-service/src/main/resources/static/
+spec:
+  type: service
+  lifecycle: experimental
+  owner: payments-team
+  dependsOn:
+    - component:default/process-api
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: process-api
+  title: process-api
+  description: Orders the steps of a payment
+  annotations:
+    dt-payments/failure-target: process
+    dt-payments/stub: process-api-stub
+    dt-payments/build-profile: process
+    dt-payments/source: >-
+      payment-service/src/main/java/com/example/payments/ProcessController.java, payment-service/src/main/java/com/example/payments/SystemClient.java, payment-service/src/main/java/com/example/payments/SystemApi.java, payment-service/src/main/java/com/example/payments/PaymentCommand.java
+spec:
+  type: service
+  lifecycle: experimental
+  owner: payments-team
+  dependsOn:
+    - component:default/system-api
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: system-api
+  title: system-api
+  description: Talks to the bank and the database
+  annotations:
+    dt-payments/failure-target: system
+    dt-payments/stub: system-api-stub
+    dt-payments/build-profile: system
+    dt-payments/source: >-
+      payment-service/src/main/java/com/example/payments/SystemController.java, payment-service/src/main/java/com/example/payments/GatewayClient.java, payment-service/src/main/java/com/example/payments/BankApi.java, payment-service/src/main/java/com/example/payments/GatewayResult.java, payment-service/src/main/java/com/example/payments/PaymentRepository.java, payment-service/src/main/java/com/example/payments/SaveRequest.java
+spec:
+  type: service
+  lifecycle: experimental
+  owner: payments-team
+  dependsOn:
+    - component:default/bank-gateway
+    - resource:default/payments-db
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: bank-gateway
+  title: bank-gateway
+  description: Simulated acquiring bank
+  annotations:
+    dt-payments/failure-target: bank
+    dt-payments/stub: bank-gateway-stub
+    dt-payments/build-profile: gateway
+    dt-payments/source: >-
+      payment-service/src/main/java/com/example/payments/BankGatewayController.java
+spec:
+  type: service
+  lifecycle: experimental
+  owner: payments-team
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: payments-db
+  title: Postgres
+  description: Payment storage
+  annotations:
+    dt-payments/failure-target: database
+    dt-payments/workload: statefulset/postgres
+    dt-payments/source: >-
+      db/init/, payment-service/src/main/java/com/example/payments/PaymentRepository.java
+spec:
+  type: database
+  owner: payments-team

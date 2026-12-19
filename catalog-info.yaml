@@ -1,0 +1,29 @@
+# Register this file in Backstage to publish every agent.
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: dt-payments
+  title: Payments and its agents
+  description: A payment system on Kubernetes, with AI agents for root cause, failure testing and load testing
+spec:
+  owner: payments-team
+---
+apiVersion: backstage.io/v1alpha1
+kind: Location
+metadata:
+  name: design-forge
+  description: The agents, their APIs, and the payment system they work on
+spec:
+  targets:
+    - ./trace-agent/catalog-info.yaml
+    - ./topology-agent/catalog-info.yaml
+    - ./nft-runner/catalog-info.yaml
+    - ./nft-analysis-agent/catalog-info.yaml
+    - ./nft-compare-agent/catalog-info.yaml
+    - ./nft-test-design-agent/catalog-info.yaml
+    - ./nft-environment-agent/catalog-info.yaml
+    - ./nft-stub-agent/catalog-info.yaml
+    - ./nft-change-agent/catalog-info.yaml
+    - ./nft-evals/catalog-info.yaml
+    - ./nft-orchestrator/catalog-info.yaml
+    - ./topology-agent/src/main/resources/catalog-info.yaml

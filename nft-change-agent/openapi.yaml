@@ -1,0 +1,105 @@
+# The API definition Backstage shows. Keep it in step with this project's routes.
+openapi: 3.0.3
+info:
+  title: NFT change agent
+  version: 1.0.0
+  description: Works out how tests and stubs must change for a new version, and opens a pull request. Reached only
+    inside the cluster.
+servers:
+  - url: http://nft-change-agent:8080
+    description: Inside the cluster
+paths:
+  /nft/changes:
+    get:
+      summary: Recent changes
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+    post:
+      summary: Analyse the changes since a version. May call the model (paid)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                from:
+                  type: string
+                  description: The commit to compare with
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Not possible in the current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /nft/changes/check:
+    post:
+      summary: Check for a new version now
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Not possible in the current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /nft/changes/{changeId}:
+    parameters:
+      - name: changeId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      summary: One change
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error

@@ -1,0 +1,40 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: nft-orchestrator
+  title: NFT orchestrator
+  description: Coordinates load-test planning, environment, analysis and release decisions in a chat
+  annotations:
+    github.com/project-slug: nithyeswari/design-forge
+    backstage.io/source-location: url:https://github.com/nithyeswari/design-forge/tree/main/nft-orchestrator/
+    backstage.io/kubernetes-label-selector: app=nft-orchestrator
+    backstage.io/kubernetes-namespace: dt-payments
+  tags:
+    - ai-agent
+    - load-testing
+spec:
+  type: ai-agent
+  lifecycle: experimental
+  owner: payments-team
+  system: dt-payments
+  providesApis:
+    - nft-orchestrator-api
+  dependsOn:
+    - component:default/nft-test-design-agent
+    - component:default/nft-compare-agent
+    - component:default/topology-agent
+    - resource:default/payments-db
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: nft-orchestrator-api
+  title: NFT orchestrator API
+  description: The HTTP API of the NFT orchestrator
+spec:
+  type: openapi
+  lifecycle: experimental
+  owner: payments-team
+  system: dt-payments
+  definition:
+    $text: ./openapi.yaml

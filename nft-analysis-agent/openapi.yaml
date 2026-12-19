@@ -1,0 +1,48 @@
+# The API definition Backstage shows. Keep it in step with this project's routes.
+openapi: 3.0.3
+info:
+  title: NFT analysis agent
+  version: 1.0.0
+  description: Finds the bottleneck and root cause of a load-test run and explains the release decision. Reached
+    only inside the cluster.
+servers:
+  - url: http://nft-analysis-agent:8080
+    description: Inside the cluster
+paths:
+  /nft/runs/{runId}/analyse:
+    parameters:
+      - name: runId
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      summary: Analyse a run again. Calls the model (paid)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Not possible in the current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error

@@ -1,0 +1,38 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: nft-environment-agent
+  title: NFT environment agent
+  description: Answers questions about the test environment and proposes bookings
+  annotations:
+    github.com/project-slug: nithyeswari/design-forge
+    backstage.io/source-location: url:https://github.com/nithyeswari/design-forge/tree/main/nft-environment-agent/
+    backstage.io/kubernetes-label-selector: app=nft-environment-agent
+    backstage.io/kubernetes-namespace: dt-payments
+  tags:
+    - ai-agent
+    - load-testing
+spec:
+  type: ai-agent
+  lifecycle: experimental
+  owner: payments-team
+  system: dt-payments
+  providesApis:
+    - nft-environment-agent-api
+  dependsOn:
+    - component:default/topology-agent
+    - resource:default/payments-db
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: nft-environment-agent-api
+  title: NFT environment agent API
+  description: The HTTP API of the NFT environment agent
+spec:
+  type: openapi
+  lifecycle: experimental
+  owner: payments-team
+  system: dt-payments
+  definition:
+    $text: ./openapi.yaml

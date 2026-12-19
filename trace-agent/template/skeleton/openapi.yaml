@@ -1,0 +1,170 @@
+# The API definition Backstage shows. Keep it in step with the routes in the agent's Main.java.
+openapi: 3.0.3
+info:
+  title: Trace agent
+  version: 1.0.0
+  description: 'Finds the root cause of a failed request from its Dynatrace trace ID. The agent has no sign-in of
+    its own: keep it inside the cluster.'
+servers:
+  - url: http://trace-agent:8080
+    description: Inside the cluster
+paths:
+  /ask:
+    post:
+      summary: Ask about a trace. Calls the model (paid)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                question:
+                  type: string
+                  description: A question that includes the 32-character trace ID
+              required:
+                - question
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  answer:
+                    type: string
+                    description: The answer, in Markdown
+                  usage:
+                    type: object
+                    properties:
+                      model:
+                        type: string
+                      modelCalls:
+                        type: integer
+                      inputTokens:
+                        type: integer
+                      outputTokens:
+                        type: integer
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: Dynatrace, Kubernetes or the model failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /traces/{traceId}:
+    parameters:
+      - name: traceId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      summary: The raw spans and logs of a trace. No model call
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+  /logs/search:
+    get:
+      summary: Search the services' logs. No model call
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+            description: Text, or a trace ID
+        - name: service
+          in: query
+          schema:
+            type: string
+        - name: level
+          in: query
+          schema:
+            type: string
+            enum:
+              - all
+              - problems
+              - error
+              - warn
+              - info
+        - name: range
+          in: query
+          schema:
+            type: string
+            enum:
+              - 15m
+              - 1h
+              - 6h
+              - 24h
+              - 72h
+            default: 1h
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 200
+            maximum: 1000
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: Dynatrace, Kubernetes or the model failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /logs/services:
+    get:
+      summary: Services that logged in the last 24 hours
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        '502':
+          description: Dynatrace, Kubernetes or the model failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /health:
+    get:
+      summary: Health check
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+components:
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error

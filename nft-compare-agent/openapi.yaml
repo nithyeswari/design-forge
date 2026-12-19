@@ -1,0 +1,59 @@
+# The API definition Backstage shows. Keep it in step with this project's routes.
+openapi: 3.0.3
+info:
+  title: NFT compare agent
+  version: 1.0.0
+  description: Explains the difference between two load-test runs. Reached only inside the cluster.
+servers:
+  - url: http://nft-compare-agent:8080
+    description: Inside the cluster
+paths:
+  /nft/compare:
+    post:
+      summary: Compare two runs. Calls the model (paid)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                a:
+                  type: string
+                  description: First run
+                  format: uuid
+                b:
+                  type: string
+                  description: Second run
+                  format: uuid
+              required:
+                - a
+                - b
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Not possible in the current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error

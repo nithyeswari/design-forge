@@ -1,0 +1,101 @@
+# The API definition Backstage shows. Keep it in step with this project's routes.
+openapi: 3.0.3
+info:
+  title: NFT orchestrator
+  version: 1.0.0
+  description: Coordinates load-test planning, environment, analysis and release decisions in a chat. Reached only
+    inside the cluster.
+servers:
+  - url: http://nft-orchestrator:8080
+    description: Inside the cluster
+paths:
+  /nft/chat:
+    post:
+      summary: Send a chat message. Calls the model (paid)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                chatId:
+                  type: string
+                  description: Leave out to start a chat
+                  format: uuid
+                message:
+                  type: string
+              required:
+                - message
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Not possible in the current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /nft/chat/{chatId}:
+    parameters:
+      - name: chatId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      summary: A chat's messages
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /nft/code:
+    get:
+      summary: Which source the agents read
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Not possible in the current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error

@@ -1,0 +1,36 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: topology-agent
+  title: Topology agent
+  description: Shows the real state of a system and injects faults in it
+  annotations:
+    github.com/project-slug: nithyeswari/design-forge
+    backstage.io/source-location: url:https://github.com/nithyeswari/design-forge/tree/main/topology-agent/
+    backstage.io/kubernetes-label-selector: app=topology-agent
+    backstage.io/kubernetes-namespace: dt-payments
+  tags:
+    - ai-agent
+    - chaos-testing
+    - reusable
+spec:
+  type: ai-agent
+  lifecycle: experimental
+  owner: payments-team
+  system: dt-payments
+  providesApis:
+    - topology-agent-api
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: topology-agent-api
+  title: Topology agent API
+  description: The HTTP API of the Topology agent
+spec:
+  type: openapi
+  lifecycle: experimental
+  owner: payments-team
+  system: dt-payments
+  definition:
+    $text: ./template/skeleton/openapi.yaml

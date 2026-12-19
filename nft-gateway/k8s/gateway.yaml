@@ -1,0 +1,36 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nft-gateway
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: nft-gateway }
+  template:
+    metadata:
+      labels: { app: nft-gateway }
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: caddy
+          image: caddy:2-alpine
+          ports: [{ containerPort: 8080 }]
+          readinessProbe:
+            httpGet: { path: /health, port: 8080 }
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 20m, memory: 32Mi }
+            limits: { memory: 128Mi }
+          volumeMounts:
+            - { name: config, mountPath: /etc/caddy, readOnly: true }
+      volumes:
+        - name: config
+          configMap: { name: nft-gateway }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nft-gateway
+spec:
+  selector: { app: nft-gateway }
+  ports: [{ port: 8080 }]

@@ -1,0 +1,38 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: nft-analysis-agent
+  title: NFT analysis agent
+  description: Finds the bottleneck and root cause of a load-test run and explains the release decision
+  annotations:
+    github.com/project-slug: nithyeswari/design-forge
+    backstage.io/source-location: url:https://github.com/nithyeswari/design-forge/tree/main/nft-analysis-agent/
+    backstage.io/kubernetes-label-selector: app=nft-analysis-agent
+    backstage.io/kubernetes-namespace: dt-payments
+  tags:
+    - ai-agent
+    - load-testing
+spec:
+  type: ai-agent
+  lifecycle: experimental
+  owner: payments-team
+  system: dt-payments
+  providesApis:
+    - nft-analysis-agent-api
+  dependsOn:
+    - component:default/nft-runner
+    - resource:default/payments-db
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: nft-analysis-agent-api
+  title: NFT analysis agent API
+  description: The HTTP API of the NFT analysis agent
+spec:
+  type: openapi
+  lifecycle: experimental
+  owner: payments-team
+  system: dt-payments
+  definition:
+    $text: ./openapi.yaml

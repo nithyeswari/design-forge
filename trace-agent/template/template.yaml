@@ -1,0 +1,111 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: trace-agent
+  title: Trace agent for your system
+  description: Root cause of a failed request from its Dynatrace trace ID, for any system traced in Dynatrace
+  tags: [ai-agent, dynatrace, observability]
+spec:
+  owner: payments-team
+  type: ai-agent
+  parameters:
+    - title: The agent
+      required: [name, owner, namespace, image, systemDescription, backstageUrl]
+      properties:
+        name:
+          title: Agent name
+          description: Also its Deployment and Service name
+          type: string
+          default: trace-agent
+          maxLength: 40
+          pattern: '^[a-z]([-a-z0-9]*[a-z0-9])?$'
+        owner:
+          title: Owner
+          type: string
+          ui:field: OwnerPicker
+          ui:options:
+            catalogFilter:
+              kind: [Group, User]
+        namespace:
+          title: Kubernetes namespace
+          description: It must already exist
+          type: string
+          maxLength: 63
+          pattern: '^[a-z0-9]([-a-z0-9]*[a-z0-9])?$'
+        image:
+          title: Agent image
+          description: The image you built and pushed, with its tag
+          type: string
+          pattern: '^[a-zA-Z0-9][a-zA-Z0-9._/:@-]+$'
+        systemDescription:
+          title: What is the system?
+          description: One or two sentences on its services and how a request flows through them
+          type: string
+          maxLength: 1000
+          ui:widget: textarea
+        backstageUrl:
+          title: Backstage backend address
+          description: As seen from the cluster. The agent reads Dynatrace and GitHub through it
+          type: string
+          pattern: '^https?://[A-Za-z0-9.:-]+/?$'
+          default: http://backstage.backstage.svc.cluster.local:7007
+    - title: Source code (optional)
+      description: Lets the agent read the code, to name the file and line behind a finding
+      properties:
+        githubRepo:
+          title: GitHub repository
+          description: owner/name, or leave empty
+          type: string
+          pattern: '^$|^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$'
+          default: ''
+        sourceRef:
+          title: Branch, tag or commit
+          description: The deployed commit gives exact line numbers
+          type: string
+          pattern: '^[A-Za-z0-9][A-Za-z0-9._/-]*$'
+          default: main
+    - title: Where to create the repository
+      required: [repoUrl]
+      properties:
+        repoUrl:
+          title: Repository
+          type: string
+          ui:field: RepoUrlPicker
+  steps:
+    - id: fetch
+      name: Fill in the files
+      action: fetch:template
+      input:
+        url: ./skeleton
+        copyWithoutTemplating: [openapi.yaml]
+        values:
+          name: ${{ parameters.name }}
+          owner: ${{ parameters.owner }}
+          namespace: ${{ parameters.namespace }}
+          image: ${{ parameters.image }}
+          systemDescription: ${{ parameters.systemDescription }}
+          githubRepo: ${{ parameters.githubRepo }}
+          sourceRef: ${{ parameters.sourceRef }}
+          backstageUrl: ${{ parameters.backstageUrl }}
+          destination: ${{ parameters.repoUrl | parseRepoUrl }}
+    - id: publish
+      name: Create the repository
+      action: publish:github
+      input:
+        repoUrl: ${{ parameters.repoUrl }}
+        description: Agent configuration for ${{ parameters.name }}
+        defaultBranch: main
+        repoVisibility: private
+    - id: register
+      name: Add to the catalog
+      action: catalog:register
+      input:
+        repoContentsUrl: ${{ steps.publish.output.repoContentsUrl }}
+        catalogInfoPath: /catalog-info.yaml
+  output:
+    links:
+      - title: Repository (the README has the deploy steps)
+        url: ${{ steps.publish.output.remoteUrl }}
+      - title: Open in the catalog
+        icon: catalog
+        entityRef: ${{ steps.register.output.entityRef }}

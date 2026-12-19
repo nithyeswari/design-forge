@@ -1,0 +1,45 @@
+# Merge this into Backstage's app-config.yaml. It lets the agents read through plugins Backstage
+# already has: the proxy plugin for Dynatrace and GitHub, and the catalog plugin for the system map.
+backend:
+  auth:
+    externalAccess:
+      - type: static
+        options:
+          # Make one with: node -p 'require("crypto").randomBytes(24).toString("base64")'
+          # The agents use the same value as BACKSTAGE_TOKEN.
+          token: ${AGENTS_TOKEN}
+          subject: ai-agents
+        accessRestrictions:
+          - plugin: proxy
+          - plugin: catalog
+
+# Anyone who can sign in to Backstage can also use these two endpoints, so give them read-only
+# credentials that may see only what every user may see.
+proxy:
+  endpoints:
+    '/dynatrace-grail':
+      target: https://abc12345.apps.dynatrace.com
+      credentials: require
+      # DQL queries are sent with POST.
+      allowedMethods: ['GET', 'POST']
+      headers:
+        # A platform token with storage:buckets:read, storage:logs:read and storage:spans:read.
+        Authorization: Bearer ${DYNATRACE_PLATFORM_TOKEN}
+    '/github-api':
+      target: https://api.github.com
+      credentials: require
+      allowedMethods: ['GET']
+      # GitHub answers a source download with a redirect, which the agent follows.
+      allowedHeaders: ['Location']
+      headers:
+        # A fine-grained token with read-only Contents on the repositories the agents may read.
+        Authorization: Bearer ${GITHUB_READ_TOKEN}
+
+catalog:
+  locations:
+    - type: url
+      target: https://github.com/nithyeswari/design-forge/blob/main/catalog-info.yaml
+    - type: url
+      target: https://github.com/nithyeswari/design-forge/blob/main/templates.yaml
+      rules:
+        - allow: [Location, Template]

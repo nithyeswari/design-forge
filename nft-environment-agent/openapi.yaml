@@ -1,0 +1,181 @@
+# The API definition Backstage shows. Keep it in step with this project's routes.
+openapi: 3.0.3
+info:
+  title: NFT environment agent
+  version: 1.0.0
+  description: Answers questions about the test environment and proposes bookings. Reached only inside the cluster.
+servers:
+  - url: http://nft-environment-agent:8080
+    description: Inside the cluster
+paths:
+  /nft/environment/ask:
+    post:
+      summary: Ask about the environment. Calls the model (paid)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                question:
+                  type: string
+              required:
+                - question
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Not possible in the current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /nft/environment:
+    get:
+      summary: Versions, pods, faults and stubs
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+  /nft/slots:
+    get:
+      summary: Free times in the next 7 days
+      parameters:
+        - name: minutes
+          in: query
+          schema:
+            type: integer
+            minimum: 15
+            maximum: 540
+            default: 60
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /nft/bookings:
+    get:
+      summary: Bookings
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+    post:
+      summary: Book the environment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                purpose:
+                  type: string
+                  enum:
+                    - NFT
+                    - INT
+                title:
+                  type: string
+                owner:
+                  type: string
+                start:
+                  type: string
+                  format: date-time
+                minutes:
+                  type: integer
+                testType:
+                  type: string
+                vus:
+                  type: integer
+                designId:
+                  type: string
+                  description: Optional
+                  format: uuid
+              required:
+                - start
+                - minutes
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Not possible in the current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /nft/bookings/{bookingId}/cancel:
+    parameters:
+      - name: bookingId
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      summary: Cancel a booking
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Not possible in the current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error

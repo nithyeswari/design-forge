@@ -1,0 +1,49 @@
+# One address for every NFT service, with the same paths the single nft-agent had.
+{
+	admin off
+	auto_https off
+}
+:8080 {
+	handle /health {
+		respond "ok"
+	}
+	@analyse path_regexp ^/nft/runs/[^/]+/analyse/?$
+	handle @analyse {
+		reverse_proxy nft-analysis-agent:8080
+	}
+	@runner path /nft/runs* /nft/readiness* /nft/evidence* /nft/scripts*
+	handle @runner {
+		reverse_proxy nft-runner:8080
+	}
+	@test_design_agent path /nft/designs*
+	handle @test_design_agent {
+		reverse_proxy nft-test-design-agent:8080
+	}
+	@environment_agent path /nft/environment* /nft/bookings* /nft/slots*
+	handle @environment_agent {
+		reverse_proxy nft-environment-agent:8080
+	}
+	@stub_agent path /nft/stubs*
+	handle @stub_agent {
+		reverse_proxy nft-stub-agent:8080
+	}
+	@change_agent path /nft/changes*
+	handle @change_agent {
+		reverse_proxy nft-change-agent:8080
+	}
+	@evals path /nft/evals*
+	handle @evals {
+		reverse_proxy nft-evals:8080
+	}
+	@compare_agent path /nft/compare*
+	handle @compare_agent {
+		reverse_proxy nft-compare-agent:8080
+	}
+	@orchestrator path /nft/chat* /nft/code*
+	handle @orchestrator {
+		reverse_proxy nft-orchestrator:8080
+	}
+	handle {
+		respond "Not found" 404
+	}
+}

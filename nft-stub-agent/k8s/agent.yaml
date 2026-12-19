@@ -1,0 +1,94 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: nft-stub-agent
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: nft-stub-agent
+rules:
+  # Read-only: workloads, pods, usage, stubs and chaos experiments.
+  - apiGroups: [apps]
+    resources: [deployments, statefulsets]
+    verbs: [get, list]
+  - apiGroups: [""]
+    resources: [pods, pods/log]
+    verbs: [get, list]
+  - apiGroups: [""]
+    resources: [services]
+    resourceNames: [process-api, system-api, bank-gateway]
+    verbs: [get]
+  - apiGroups: [""]
+    resources: [configmaps]
+    resourceNames: [process-api-stub-mappings, system-api-stub-mappings, bank-gateway-stub-mappings]
+    verbs: [get, patch]
+  - apiGroups: [metrics.k8s.io]
+    resources: [pods]
+    verbs: [get, list]
+  - apiGroups: [chaos-mesh.org]
+    resources: [networkchaos, httpchaos, stresschaos, podchaos, iochaos, timechaos]
+    verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: nft-stub-agent
+subjects:
+  - kind: ServiceAccount
+    name: nft-stub-agent
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: nft-stub-agent
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nft-stub-agent
+spec:
+  # One copy only: it keeps work in progress in memory.
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app: nft-stub-agent }
+  template:
+    metadata:
+      labels: { app: nft-stub-agent }
+    spec:
+      serviceAccountName: nft-stub-agent
+      containers:
+        - name: agent
+          image: nft-stub-agent
+          ports: [{ containerPort: 8080 }]
+          envFrom:
+            - configMapRef: { name: nft-settings }
+          env:
+            - { name: DB_URL, value: "jdbc:postgresql://postgres:5432/payments" }
+            - { name: DB_USER, value: payments }
+            - name: DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: dt-payments-env, key: POSTGRES_PASSWORD } }
+            - name: ANTHROPIC_API_KEY
+              valueFrom: { secretKeyRef: { name: dt-payments-env, key: ANTHROPIC_API_KEY } }
+            - name: DT_APPS_URL
+              valueFrom: { secretKeyRef: { name: dt-payments-env, key: DT_APPS_URL, optional: true } }
+            - name: DT_QUERY_TOKEN
+              valueFrom: { secretKeyRef: { name: dt-payments-env, key: DT_QUERY_TOKEN, optional: true } }
+            - name: BACKSTAGE_TOKEN
+              valueFrom: { secretKeyRef: { name: dt-payments-env, key: BACKSTAGE_TOKEN, optional: true } }
+            - name: GITHUB_TOKEN
+              valueFrom: { secretKeyRef: { name: dt-payments-env, key: GITHUB_TOKEN, optional: true } }
+          readinessProbe:
+            httpGet: { path: /health, port: 8080 }
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 50m, memory: 256Mi }
+            limits: { memory: 640Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nft-stub-agent
+spec:
+  selector: { app: nft-stub-agent }
+  ports: [{ port: 8080 }]
